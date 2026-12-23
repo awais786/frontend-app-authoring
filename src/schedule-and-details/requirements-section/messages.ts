@@ -19,15 +19,25 @@ const messages = defineMessages({
   },
   dropdownLabel: {
     id: 'course-authoring.schedule-section.requirements.dropdown.label',
-    defaultMessage: 'Prerequisite course',
+    defaultMessage: 'Prerequisite courses',
   },
   dropdownHelpText: {
     id: 'course-authoring.schedule-section.requirements.dropdown.help-text',
-    defaultMessage: 'Course that students must complete before beginning this course',
+    defaultMessage: 'Courses that students must complete before beginning this course',
   },
   dropdownEmptyText: {
     id: 'course-authoring.schedule-section.requirements.dropdown.empty-text',
     defaultMessage: 'None',
+  },
+  dropdownAddText: {
+    id: 'course-authoring.schedule-section.requirements.dropdown.add-text',
+    defaultMessage: 'Add a prerequisite course',
+    description: 'Text of the dropdown that adds one more prerequisite course, shown when there is at least one',
+  },
+  removePrerequisite: {
+    id: 'course-authoring.schedule-section.requirements.dropdown.remove',
+    defaultMessage: 'Remove {courseName}',
+    description: 'Label of the button that removes one prerequisite course; courseName is the course name',
   },
 });
 

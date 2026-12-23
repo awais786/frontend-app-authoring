@@ -107,3 +107,87 @@ describe('<RequirementsSection />', () => {
     expect(getByDisplayValue(props.effort)).not.toBeDisabled();
   });
 });
+
+describe('<RequirementsSection /> with several prerequisite courses', () => {
+  const [quantum, demo] = possiblePreRequisiteCourses;
+  const removeLabel = (course) =>
+    messages.removePrerequisite.defaultMessage.replace('{courseName}', course.displayName);
+  const openDropdown = (container) => {
+    act(() => {
+      fireEvent.click(container.querySelector('#prerequisiteDropdown'));
+    });
+  };
+
+  beforeEach(() => {
+    onChangeMock.mockClear();
+  });
+
+  it('shows every prerequisite the course already has', () => {
+    const { getByText } = render(<RootWrapper {...props} preRequisiteCourses={[quantum.courseKey, demo.courseKey]} />);
+    expect(getByText(quantum.displayName)).toBeInTheDocument();
+    expect(getByText(demo.displayName)).toBeInTheDocument();
+  });
+
+  it('shows the key of a prerequisite that is not in the list of courses, so it is not lost', () => {
+    const { getByText } = render(<RootWrapper {...props} preRequisiteCourses={['course-v1:Other+X1+2025']} />);
+    expect(getByText('course-v1:Other+X1+2025')).toBeInTheDocument();
+  });
+
+  it('tells apart two runs of a course that have the same name', () => {
+    const rerun = { ...quantum, courseKey: 'course-v1:edX+P315+2T2024', run: '2T2024' };
+    const { container, getByRole } = render(
+      <RootWrapper
+        {...props}
+        possiblePreRequisiteCourses={[...possiblePreRequisiteCourses, rerun]}
+        preRequisiteCourses={[quantum.courseKey]}
+      />,
+    );
+    const nameWithKey = (course) => `${course.displayName} (${course.courseKey})`;
+    expect(getByRole('button', { name: removeLabel({ displayName: nameWithKey(quantum) }) })).toBeInTheDocument();
+    openDropdown(container);
+    expect(getByRole('button', { name: nameWithKey(rerun) })).toBeInTheDocument();
+    expect(getByRole('button', { name: demo.displayName })).toBeInTheDocument();
+  });
+
+  it('adding a course keeps the ones already chosen', () => {
+    const { container, getByRole } = render(<RootWrapper {...props} preRequisiteCourses={[quantum.courseKey]} />);
+    openDropdown(container);
+    act(() => {
+      fireEvent.click(getByRole('button', { name: demo.displayName }));
+    });
+    expect(onChangeMock).toHaveBeenCalledWith([quantum.courseKey, demo.courseKey], 'preRequisiteCourses');
+  });
+
+  it('does not offer a course that is already chosen', () => {
+    const { container, queryByRole } = render(<RootWrapper {...props} preRequisiteCourses={[quantum.courseKey]} />);
+    openDropdown(container);
+    expect(queryByRole('button', { name: quantum.displayName })).not.toBeInTheDocument();
+  });
+
+  it('removing a course keeps the rest', () => {
+    const { getByRole } = render(<RootWrapper {...props} preRequisiteCourses={[quantum.courseKey, demo.courseKey]} />);
+    act(() => {
+      fireEvent.click(getByRole('button', { name: removeLabel(quantum) }));
+    });
+    expect(onChangeMock).toHaveBeenCalledWith([demo.courseKey], 'preRequisiteCourses');
+  });
+
+  it('None clears them all', () => {
+    const { container, getByRole } = render(
+      <RootWrapper {...props} preRequisiteCourses={[quantum.courseKey, demo.courseKey]} />,
+    );
+    openDropdown(container);
+    act(() => {
+      fireEvent.click(getByRole('button', { name: messages.dropdownEmptyText.defaultMessage }));
+    });
+    expect(onChangeMock).toHaveBeenCalledWith([], 'preRequisiteCourses');
+  });
+
+  it('cannot add or remove courses when the page is not editable', () => {
+    const { container, getByRole } = render(
+      <RootWrapper {...props} preRequisiteCourses={[quantum.courseKey]} isEditable={false} />,
+    );
+    expect(container.querySelector('#prerequisiteDropdown')).toBeDisabled();
+    expect(getByRole('button', { name: removeLabel(quantum) })).toBeDisabled();
+  });
+});

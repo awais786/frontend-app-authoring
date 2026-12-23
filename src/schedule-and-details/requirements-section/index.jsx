@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { Form, Dropdown } from '@openedx/paragon';
+import { Form, Dropdown, IconButton } from '@openedx/paragon';
+import { Close } from '@openedx/paragon/icons';
 
 import { TIME_FORMAT } from '../../constants';
 import SectionSubHeader from '../../generic/section-sub-header';
@@ -22,10 +23,26 @@ const RequirementsSection = ({
   onChange,
 }) => {
   const intl = useIntl();
-  const selectedItem = possiblePreRequisiteCourses?.find(
-    (course) => course.courseKey === preRequisiteCourses[0],
+  // The backend stores a list of prerequisite courses: keep every one of them, not only the first.
+  const selectedKeys = preRequisiteCourses || [];
+  // Built once per list: a site can offer thousands of courses, and this renders on every keystroke in the page.
+  const courseNames = useMemo(() => {
+    const courses = possiblePreRequisiteCourses || [];
+    const runsPerName = new Map();
+    courses.forEach(({ displayName }) => runsPerName.set(displayName, (runsPerName.get(displayName) || 0) + 1));
+    // Runs of one course often share a name: the key tells them apart.
+    return new Map(courses.map(({ courseKey, displayName }) => [
+      courseKey,
+      runsPerName.get(displayName) > 1 ? `${displayName} (${courseKey})` : displayName,
+    ]));
+  }, [possiblePreRequisiteCourses]);
+  const courseName = (courseKey) => courseNames.get(courseKey) || courseKey;
+  const availableCourses = (possiblePreRequisiteCourses || []).filter(
+    (course) => !selectedKeys.includes(course.courseKey),
   );
-  const formattedSelectedItem = selectedItem?.displayName || intl.formatMessage(messages.dropdownEmptyText);
+  const toggleText = selectedKeys.length
+    ? intl.formatMessage(messages.dropdownAddText)
+    : intl.formatMessage(messages.dropdownEmptyText);
 
   const renderPrerequisiteDropdown = () => (
     <Form.Group
@@ -33,9 +50,26 @@ const RequirementsSection = ({
       controlId="prerequisiteDropdown"
     >
       <Form.Label>{intl.formatMessage(messages.dropdownLabel)}</Form.Label>
+      {selectedKeys.length > 0 && (
+        <ul className="list-unstyled mb-2 prerequisite-list">
+          {selectedKeys.map((courseKey) => (
+            <li key={courseKey} className="d-flex align-items-center">
+              <span>{courseName(courseKey)}</span>
+              <IconButton
+                src={Close}
+                iconAs={Close}
+                size="sm"
+                alt={intl.formatMessage(messages.removePrerequisite, { courseName: courseName(courseKey) })}
+                disabled={!isEditable}
+                onClick={() => onChange(selectedKeys.filter((key) => key !== courseKey), 'preRequisiteCourses')}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <Dropdown className="bg-white">
         <Dropdown.Toggle id="prerequisiteDropdown" variant="outline-primary" disabled={!isEditable}>
-          {formattedSelectedItem}
+          {toggleText}
         </Dropdown.Toggle>
         <Dropdown.Menu>
           <Dropdown.Item
@@ -44,12 +78,14 @@ const RequirementsSection = ({
           >
             {intl.formatMessage(messages.dropdownEmptyText)}
           </Dropdown.Item>
-          {possiblePreRequisiteCourses.map((course) => (
+          {availableCourses.map((course) => (
             <Dropdown.Item
               key={course.courseKey}
-              onClick={isEditable ? () => onChange([course.courseKey], 'preRequisiteCourses') : undefined}
+              onClick={isEditable
+                ? () => onChange([...selectedKeys, course.courseKey], 'preRequisiteCourses')
+                : undefined}
             >
-              {course.displayName}
+              {courseName(course.courseKey)}
             </Dropdown.Item>
           ))}
         </Dropdown.Menu>
