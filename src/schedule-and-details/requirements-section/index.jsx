@@ -25,10 +25,15 @@ const RequirementsSection = ({
   const intl = useIntl();
   // The backend stores a list of prerequisite courses: keep every one of them, not only the first.
   const selectedKeys = preRequisiteCourses || [];
-  const courseName = (courseKey) =>
-    possiblePreRequisiteCourses?.find(
-      (course) => course.courseKey === courseKey,
-    )?.displayName || courseKey;
+  const courseName = (courseKey) => {
+    const name = possiblePreRequisiteCourses?.find((course) => course.courseKey === courseKey)?.displayName;
+    if (!name) {
+      return courseKey;
+    }
+    // Runs of one course often share a name: the key tells them apart.
+    const isShared = possiblePreRequisiteCourses.filter((course) => course.displayName === name).length > 1;
+    return isShared ? `${name} (${courseKey})` : name;
+  };
   const availableCourses = (possiblePreRequisiteCourses || []).filter(
     (course) => !selectedKeys.includes(course.courseKey),
   );
@@ -77,7 +82,7 @@ const RequirementsSection = ({
                 ? () => onChange([...selectedKeys, course.courseKey], 'preRequisiteCourses')
                 : undefined}
             >
-              {course.displayName}
+              {courseName(course.courseKey)}
             </Dropdown.Item>
           ))}
         </Dropdown.Menu>

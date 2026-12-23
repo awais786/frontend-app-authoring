@@ -133,6 +133,22 @@ describe('<RequirementsSection /> with several prerequisite courses', () => {
     expect(getByText('course-v1:Other+X1+2025')).toBeInTheDocument();
   });
 
+  it('tells apart two runs of a course that have the same name', () => {
+    const rerun = { ...quantum, courseKey: 'course-v1:edX+P315+2T2024', run: '2T2024' };
+    const { container, getByRole } = render(
+      <RootWrapper
+        {...props}
+        possiblePreRequisiteCourses={[...possiblePreRequisiteCourses, rerun]}
+        preRequisiteCourses={[quantum.courseKey]}
+      />,
+    );
+    const nameWithKey = (course) => `${course.displayName} (${course.courseKey})`;
+    expect(getByRole('button', { name: removeLabel({ displayName: nameWithKey(quantum) }) })).toBeInTheDocument();
+    openDropdown(container);
+    expect(getByRole('button', { name: nameWithKey(rerun) })).toBeInTheDocument();
+    expect(getByRole('button', { name: demo.displayName })).toBeInTheDocument();
+  });
+
   it('adding a course keeps the ones already chosen', () => {
     const { container, getByRole } = render(<RootWrapper {...props} preRequisiteCourses={[quantum.courseKey]} />);
     openDropdown(container);
