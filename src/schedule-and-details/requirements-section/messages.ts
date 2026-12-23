@@ -32,6 +32,7 @@ const messages = defineMessages({
   dropdownAddText: {
     id: 'course-authoring.schedule-section.requirements.dropdown.add-text',
     defaultMessage: 'Add a prerequisite course',
+    description: 'Text of the dropdown that adds one more prerequisite course, shown when there is at least one',
   },
   removePrerequisite: {
     id: 'course-authoring.schedule-section.requirements.dropdown.remove',
