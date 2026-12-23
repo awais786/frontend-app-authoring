@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { Form, Dropdown, IconButton } from '@openedx/paragon';
@@ -25,15 +25,18 @@ const RequirementsSection = ({
   const intl = useIntl();
   // The backend stores a list of prerequisite courses: keep every one of them, not only the first.
   const selectedKeys = preRequisiteCourses || [];
-  const courseName = (courseKey) => {
-    const name = possiblePreRequisiteCourses?.find((course) => course.courseKey === courseKey)?.displayName;
-    if (!name) {
-      return courseKey;
-    }
+  // Built once per list: a site can offer thousands of courses, and this renders on every keystroke in the page.
+  const courseNames = useMemo(() => {
+    const courses = possiblePreRequisiteCourses || [];
+    const runsPerName = new Map();
+    courses.forEach(({ displayName }) => runsPerName.set(displayName, (runsPerName.get(displayName) || 0) + 1));
     // Runs of one course often share a name: the key tells them apart.
-    const isShared = possiblePreRequisiteCourses.filter((course) => course.displayName === name).length > 1;
-    return isShared ? `${name} (${courseKey})` : name;
-  };
+    return new Map(courses.map(({ courseKey, displayName }) => [
+      courseKey,
+      runsPerName.get(displayName) > 1 ? `${displayName} (${courseKey})` : displayName,
+    ]));
+  }, [possiblePreRequisiteCourses]);
+  const courseName = (courseKey) => courseNames.get(courseKey) || courseKey;
   const availableCourses = (possiblePreRequisiteCourses || []).filter(
     (course) => !selectedKeys.includes(course.courseKey),
   );
